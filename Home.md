@@ -264,7 +264,37 @@ That is one fat jar... Now let's see if this works :)
 
 The project is now at this repo (semiotics-extensions)
 
-### 
+## Baby Step 3: Bundle Bundles
+
+This seems to be tricky. Looking again at the [How To Embed][embedosgi] blog, the bundles should stay as independent jars, not repackaged classes within a fat jar. They need to be at some type of location. The blog post uses a relative "file:" URL. The OSGi JavaDoc for [`BundleContext.installBundle`][osgiinstall] state this:
+
+> Installs a bundle from the specified InputStream object.
+
+> If the specified InputStream is null, the Framework must create the InputStream from which to read the bundle by interpreting, in an implementation dependent manner, the specified location.
+
+> The specified location identifier will be used as the identity of the bundle. Every installed bundle is uniquely identified by its location identifier which is typically in the form of a URL.
+
+Looking at `maven-dependency-plugin`, I see the `dependency:copy-dependencies` target. Creating a new plugin and basically mirroring the OSGi plugin works. Requiring the EMF core bundle results in the following jars now included:
+
+```
+org.eclipse.core.runtime-3.11.1.v20150903-1804.jar
+org.eclipse.emf.ecore-2.11.2.v20160208-0816.jar
+org.eclipse.equinox.common-3.7.0.v20150402-1709.jar
+org.eclipse.equinox.registry-3.6.0.v20150318-1503.jar
+org.eclipse.core.contenttype-3.5.0.v20150421-2214.jar
+org.eclipse.emf.common-2.11.1.v20160208-0816.jar
+org.eclipse.core.jobs-3.7.0.v20150330-2103.jar
+org.eclipse.equinox.app-1.3.300.v20150423-1356.jar
+org.eclipse.equinox.preferences-3.5.300.v20150408-1437.jar
+org.eclipse.osgi-3.10.102.v20160118-1700.jar
+```
+
+The last is included in the OSGi plugin already. I can only imagine this causing more issues. Time will tell...
+
+For the above, I'll need to pass the uberjar location to the framework launcher. The launcher then needs to iterate over it, installing all *.jars, and then starting them.
+
+Hmm, it seems the inclusion of the 
+
 
 [mineclipse]: http://wiki.eclipse.org/FAQ_What_is_the_minimal_Eclipse_configuration%3F
 [somin1]: http://stackoverflow.com/questions/12827104/executing-headless-eclipse-in-command-line
@@ -279,3 +309,5 @@ The project is now at this repo (semiotics-extensions)
 [tychofirst]: https://wiki.eclipse.org/Tycho/How_Tos/Dependency_on_pom-first_artifacts
 [somvndep]: http://stackoverflow.com/a/6710870
 [emfp2]: http://thomaskratz.blogspot.de/2013/04/consuming-emf-bundles-from-p2-with.html
+[osgiinstall]: https://osgi.org/javadoc/r4v43/core/org/osgi/framework/BundleContext.html#installBundle%28java.lang.String,%20java.io.InputStream%29
+
